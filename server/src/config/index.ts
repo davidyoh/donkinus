@@ -1,7 +1,9 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
+// Load .env from server root (works in both local dev and Docker)
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+dotenv.config();
 
 export const config = {
   port: parseInt(process.env.PORT || '3001', 10),
