@@ -80,7 +80,7 @@ router.get('/my-games', async (req: Request, res: Response) => {
 
 router.get('/:gameId', async (req: Request, res: Response) => {
   const game = await prisma.game.findUnique({
-    where: { id: req.params.gameId },
+    where: { id: req.params.gameId as string },
     include: {
       admin: { select: { id: true, displayName: true } },
       players: {
@@ -167,7 +167,7 @@ router.post('/join', validate(joinGameSchema), async (req: Request, res: Respons
 
 router.delete('/:gameId', async (req: Request, res: Response) => {
   const game = await prisma.game.findUnique({
-    where: { id: req.params.gameId },
+    where: { id: req.params.gameId as string },
   });
 
   if (!game) {
@@ -195,7 +195,7 @@ router.get('/:gameId/history', async (req: Request, res: Response) => {
   const offset = parseInt(req.query.offset as string) || 0;
 
   const histories = await prisma.handHistory.findMany({
-    where: { gameId: req.params.gameId },
+    where: { gameId: req.params.gameId as string },
     orderBy: { handNumber: 'desc' },
     take: limit,
     skip: offset,

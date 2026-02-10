@@ -135,7 +135,7 @@ export async function evaluateShowdown(
 
       const eligibleHands = eligibleEvals.map(e => e.hand);
       const potWinnerHands = HandClass.winners(eligibleHands);
-      const potWinnerIds = new Set(
+      const potWinnerIds = new Set<string>(
         potWinnerHands.map((wh: any) => {
           const idx = eligibleHands.indexOf(wh);
           return eligibleEvals[idx].playerId;
