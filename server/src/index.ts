@@ -65,6 +65,8 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 httpServer.listen(config.port, () => {
   console.log(`Donkinus server running on port ${config.port}`);
   console.log(`Environment: ${config.nodeEnv}`);
+  console.log(`Client URL: ${config.clientUrl}`);
+  console.log(`Google callback: ${config.google.callbackUrl}`);
 });
 
 export { app, httpServer, io };
