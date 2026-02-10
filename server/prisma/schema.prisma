@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AuthProvider {
+  GOOGLE
+  APPLE
+  LOCAL
+}
+
+enum GameStatus {
+  WAITING
+  ACTIVE
+  COMPLETED
+}
+
+enum GamePhase {
+  PREFLOP
+  FLOP
+  TURN
+  RIVER
+  SHOWDOWN
+}
+
+model User {
+  id            String       @id @default(uuid())
+  email         String       @unique
+  displayName   String
+  avatarUrl     String?
+  authProvider  AuthProvider
+  authProviderId String?
+  passwordHash  String?
+  createdAt     DateTime     @default(now())
+  lastLogin     DateTime     @default(now())
+
+  createdGames  Game[]       @relation("GameAdmin")
+  gamePlayers   GamePlayer[]
+  handHistories HandHistory[] @relation("HandWinner")
+
+  @@index([email])
+  @@index([authProvider, authProviderId])
+}
+
+model Game {
+  id            String     @id @default(uuid())
+  name          String
+  adminId       String
+  admin         User       @relation("GameAdmin", fields: [adminId], references: [id])
+  status        GameStatus @default(WAITING)
+  smallBlind    Int        @default(10)
+  bigBlind      Int        @default(20)
+  minBuyIn      Int        @default(1000)
+  maxBuyIn      Int        @default(5000)
+  maxPlayers    Int        @default(9)
+  turnTimeoutMs Int        @default(30000)
+  inviteCode    String     @unique @default(uuid())
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  players       GamePlayer[]
+  handHistories HandHistory[]
+
+  @@index([adminId])
+  @@index([inviteCode])
+  @@index([status])
+}
+
+model GamePlayer {
+  id        String   @id @default(uuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  seatIndex Int
+  chipStack Int
+  isActive  Boolean  @default(true)
+  joinedAt  DateTime @default(now())
+
+  @@unique([gameId, userId])
+  @@unique([gameId, seatIndex])
+  @@index([gameId])
+  @@index([userId])
+}
+
+model HandHistory {
+  id              String   @id @default(uuid())
+  gameId          String
+  game            Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  handNumber      Int
+  winnerId        String?
+  winner          User?    @relation("HandWinner", fields: [winnerId], references: [id])
+  winnerHandDesc  String?
+  potAmount       Int
+  communityCards  String[] // stored as ["As", "Kh", "Qd", "Jc", "Ts"]
+  playerStates    Json     // snapshot of player states at start of hand
+  actions         Json     // array of all actions taken
+  createdAt       DateTime @default(now())
+
+  @@index([gameId])
+  @@index([gameId, handNumber])
+  @@index([winnerId])
+}
