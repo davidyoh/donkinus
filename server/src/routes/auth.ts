@@ -27,18 +27,13 @@ router.get('/google/callback',
   }
 );
 
-// ─── Dev/Local Auth (for development without OAuth) ───────
+// ─── Guest Auth (quick login without OAuth) ─────────────
 
 const devLoginSchema = z.object({
   displayName: z.string().min(2).max(30),
 });
 
 router.post('/dev/login', validate(devLoginSchema), async (req: Request, res: Response) => {
-  if (config.nodeEnv === 'production') {
-    res.status(403).json({ error: 'Dev login not available in production' });
-    return;
-  }
-
   const { displayName } = req.body;
   const email = `${displayName.toLowerCase().replace(/\s+/g, '.')}@dev.local`;
 

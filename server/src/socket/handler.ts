@@ -44,6 +44,8 @@ export function setupSocketHandlers(io: Server): void {
       socket.gameId = gameId;
       socket.join(gameId);
 
+      // Ensure this player is in the engine (handles late joiners)
+      await gameManager.syncPlayer(gameId, socket.userId);
       engine.setPlayerConnected(socket.userId, true);
 
       // Send current state to the joining player
@@ -60,9 +62,17 @@ export function setupSocketHandlers(io: Server): void {
         hand: publicState,
       });
 
-      // Notify others
+      // Notify others with updated player list
+      const allPlayers = engine.getPlayers().map(p => ({
+        userId: p.userId,
+        displayName: p.displayName,
+        seatIndex: p.seatIndex,
+        chipStack: p.chipStack,
+        isConnected: p.isConnected,
+      }));
       socket.to(gameId).emit('playerJoined', {
         userId: socket.userId,
+        players: allPlayers,
       });
 
       // Set up game engine events for this room
