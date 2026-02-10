@@ -18,7 +18,7 @@ export const config = {
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID || '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-    callbackUrl: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:3001/auth/google/callback',
+    callbackUrl: process.env.GOOGLE_CALLBACK_URL || `${process.env.CLIENT_URL || 'http://localhost:3001'}/auth/google/callback`,
   },
 
   apple: {
@@ -26,7 +26,7 @@ export const config = {
     teamId: process.env.APPLE_TEAM_ID || '',
     keyId: process.env.APPLE_KEY_ID || '',
     privateKeyPath: process.env.APPLE_PRIVATE_KEY_PATH || '',
-    callbackUrl: process.env.APPLE_CALLBACK_URL || 'http://localhost:3001/auth/apple/callback',
+    callbackUrl: process.env.APPLE_CALLBACK_URL || `${process.env.CLIENT_URL || 'http://localhost:3001'}/auth/apple/callback`,
   },
 
   game: {
