@@ -1,0 +1,56 @@
+services:
+  # ── PostgreSQL Database ──────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-donkinus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-donkinus_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-donkinus}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-donkinus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend Server ───────────────────────────────────────
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-donkinus}:${POSTGRES_PASSWORD:-donkinus_secret}@postgres:5432/${POSTGRES_DB:-donkinus}?schema=public"
+      PORT: "3001"
+      NODE_ENV: "production"
+      CLIENT_URL: "${CLIENT_URL:-http://localhost}"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env}"
+      JWT_EXPIRES_IN: "${JWT_EXPIRES_IN:-7d}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      GOOGLE_CALLBACK_URL: "${GOOGLE_CALLBACK_URL:-http://localhost/auth/google/callback}"
+      DEFAULT_TURN_TIMEOUT_MS: "${DEFAULT_TURN_TIMEOUT_MS:-30000}"
+      MAX_PLAYERS_PER_TABLE: "${MAX_PLAYERS_PER_TABLE:-9}"
+    ports:
+      - "3001:3001"
+
+  # ── Frontend Client ─────────────────────────────────────
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "${APP_PORT:-80}:80"
+
+volumes:
+  postgres_data:
