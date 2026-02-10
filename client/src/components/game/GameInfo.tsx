@@ -12,7 +12,8 @@ export default function GameInfo({ config, playerCount, inviteCode }: Props) {
 
   const copyInviteCode = () => {
     if (inviteCode) {
-      navigator.clipboard.writeText(inviteCode);
+      const link = `${window.location.origin}/join/${inviteCode}`;
+      navigator.clipboard.writeText(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }

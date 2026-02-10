@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage';
 import AuthCallback from './pages/AuthCallback';
 import LobbyPage from './pages/LobbyPage';
 import GamePage from './pages/GamePage';
+import JoinPage from './pages/JoinPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -51,6 +52,7 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+      <Route path="/join/:inviteCode" element={<JoinPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
