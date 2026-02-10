@@ -2,6 +2,13 @@
 
 A real-time multiplayer Texas Hold'em poker platform with server-side game validation, Socket.io for real-time play, and a React frontend with a CSS-based poker table.
 
+An experiment in vibe coding, with Claude Code.
+
+Inspired by DonkHouse and Balatro. Intended for friendly home and non-cash games only. The name Donkinus is extremely loosely based off the latin word for donkey prepended with the word "donk".
+
+## Roadmap
+- In person mode
+
 ## Tech Stack
 
 - **Backend**: Node.js, Express, TypeScript, Socket.io, Prisma (PostgreSQL)
