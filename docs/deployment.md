@@ -1,28 +1,403 @@
 # Donkinus Deployment Guide
 
-Step-by-step instructions for deploying Donkinus using Docker on a local Ubuntu server or a DigitalOcean droplet.
+Step-by-step instructions for deploying Donkinus using Docker on macOS, a local Ubuntu server, or a DigitalOcean droplet.
 
 ---
 
 ## Table of Contents
 
 1. [Prerequisites](#prerequisites)
-2. [Installing Docker on Ubuntu](#installing-docker-on-ubuntu)
-3. [Deploying on a Local Ubuntu Server](#deploying-on-a-local-ubuntu-server)
-4. [Deploying on DigitalOcean](#deploying-on-digitalocean)
-5. [Configuration Reference](#configuration-reference)
-6. [Managing the App](#managing-the-app)
-7. [Setting Up HTTPS with Let's Encrypt](#setting-up-https-with-lets-encrypt)
-8. [Troubleshooting](#troubleshooting)
+2. [Installing Docker on macOS](#installing-docker-on-macos)
+3. [Deploying on macOS](#deploying-on-macos)
+4. [Installing Docker on Ubuntu](#installing-docker-on-ubuntu)
+5. [Deploying on a Local Ubuntu Server](#deploying-on-a-local-ubuntu-server)
+6. [Deploying on DigitalOcean](#deploying-on-digitalocean)
+7. [Configuration Reference](#configuration-reference)
+8. [Managing the App](#managing-the-app)
+9. [Setting Up HTTPS with Let's Encrypt](#setting-up-https-with-lets-encrypt)
+10. [Troubleshooting](#troubleshooting)
 
 ---
 
 ## Prerequisites
 
-- A machine running **Ubuntu 22.04 or 24.04** (works on other Debian-based distros too)
-- A user with `sudo` privileges
+- **macOS**: macOS 13 (Ventura) or later, Apple Silicon or Intel
+- **Ubuntu**: 22.04 or 24.04 (works on other Debian-based distros too), a user with `sudo` privileges
 - At least **1 GB RAM** and **10 GB disk space**
-- Git installed (`sudo apt install git`)
+- Git installed (`sudo apt install git` on Ubuntu, or `xcode-select --install` on macOS)
+
+---
+
+## Installing Docker on macOS
+
+### Option A: Docker Desktop (recommended for development)
+
+Docker Desktop is the easiest way to get Docker running on macOS. It includes Docker Engine, Docker Compose, and a GUI for managing containers.
+
+#### Step 1: Download Docker Desktop
+
+Go to [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) and download the installer for your Mac:
+
+- **Apple Silicon** (M1/M2/M3/M4): Download the "Apple Silicon" `.dmg`
+- **Intel**: Download the "Intel Chip" `.dmg`
+
+Not sure which you have? Click the Apple menu > **About This Mac**. If it says "Apple M1" (or M2/M3/M4), use Apple Silicon. If it says "Intel", use Intel.
+
+#### Step 2: Install
+
+1. Open the downloaded `.dmg` file
+2. Drag **Docker.app** into the **Applications** folder
+3. Open **Docker** from Applications (or Spotlight: `Cmd+Space`, type "Docker")
+4. Accept the license agreement
+5. Docker will ask for your password to install its networking components — enter it
+6. Wait for Docker to finish starting (the whale icon in the menu bar will stop animating)
+
+#### Step 3: Verify installation
+
+Open Terminal (`Cmd+Space`, type "Terminal") and run:
+
+```bash
+docker --version
+docker compose version
+```
+
+You should see:
+
+```
+Docker version 27.x.x, build ...
+Docker Compose version v2.x.x
+```
+
+### Option B: Using Homebrew
+
+If you prefer the command line:
+
+```bash
+# Install Homebrew if you don't have it
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# Install Docker Desktop via Homebrew
+brew install --cask docker
+```
+
+Then open Docker from Applications to complete setup.
+
+### Option C: Colima (lightweight, no Docker Desktop)
+
+If you want Docker without Docker Desktop (avoids the Docker Desktop license for larger organizations):
+
+```bash
+brew install docker docker-compose colima
+
+# Start Colima (Docker runtime)
+colima start
+
+# Verify
+docker --version
+docker compose version
+```
+
+> **Note**: With Colima, you need to run `colima start` after each reboot, or set it to start automatically:
+> ```bash
+> brew services start colima
+> ```
+
+---
+
+## Deploying on macOS
+
+This is ideal for local development or hosting a game for friends on your local network.
+
+### Step 1: Install Git (if needed)
+
+```bash
+# This installs Git along with other command line tools
+xcode-select --install
+```
+
+If Git is already installed, this will tell you.
+
+### Step 2: Clone the repository
+
+```bash
+cd ~
+git clone https://github.com/davidyoh/donkinus.git
+cd donkinus
+```
+
+### Step 3: Create the environment file
+
+```bash
+cp .env.docker.example .env
+```
+
+### Step 4: Edit the environment file
+
+```bash
+nano .env
+```
+
+Or open it in any text editor (VS Code, TextEdit, etc.):
+
+```bash
+open -a TextEdit .env
+```
+
+Set these values:
+
+```bash
+# REQUIRED: Generate a secure secret
+JWT_SECRET=$(openssl rand -base64 32)
+
+# REQUIRED: Set a database password
+POSTGRES_PASSWORD=my-local-db-password
+
+# For local use, localhost is fine
+CLIENT_URL=http://localhost
+GOOGLE_CALLBACK_URL=http://localhost/auth/google/callback
+```
+
+If you want friends on your local network to connect, use your Mac's local IP instead of `localhost`. Find it with:
+
+```bash
+ipconfig getifaddr en0
+```
+
+This returns something like `192.168.1.42`. Then set:
+
+```bash
+CLIENT_URL=http://192.168.1.42
+GOOGLE_CALLBACK_URL=http://192.168.1.42/auth/google/callback
+```
+
+### Step 5: Build and start
+
+```bash
+docker compose up -d --build
+```
+
+First build takes 2-4 minutes. You'll see Docker pulling images and building containers.
+
+### Step 6: Verify
+
+```bash
+docker compose ps
+```
+
+You should see three containers running:
+
+```
+NAME                 STATUS                  PORTS
+donkinus-client-1    Up                      0.0.0.0:80->80/tcp
+donkinus-server-1    Up                      0.0.0.0:3001->3001/tcp
+donkinus-postgres-1  Up (healthy)            0.0.0.0:5432->5432/tcp
+```
+
+Test the health endpoint:
+
+```bash
+curl http://localhost/health
+```
+
+### Step 7: Play
+
+Open your browser to [http://localhost](http://localhost) and you should see the Donkinus login page.
+
+Friends on the same network can join at `http://192.168.1.42` (your local IP).
+
+### macOS-specific notes
+
+- **Port 80 conflict**: If you already have something on port 80 (like a local Apache from macOS's built-in web sharing), change `APP_PORT` in `.env` to something else like `8080`, then access the app at `http://localhost:8080`.
+
+- **Docker Desktop resource limits**: By default Docker Desktop allocates 2 GB of RAM. This is plenty for Donkinus. You can adjust it in Docker Desktop > Settings > Resources if needed.
+
+- **Stopping Docker**: When you're done, either run `docker compose down` to stop the app, or quit Docker Desktop entirely from the menu bar icon. Docker containers don't run when Docker Desktop is stopped.
+
+- **Starting again later**: Open Docker Desktop (if it's not running), then:
+  ```bash
+  cd ~/donkinus
+  docker compose up -d
+  ```
+  No need to `--build` again unless the code changed.
+
+- **macOS firewall**: If friends on your network can't connect, check System Settings > Network > Firewall and make sure Docker is allowed, or temporarily disable the firewall for testing.
+
+### Running without Docker (local development on macOS)
+
+If you prefer running the server and client directly (useful for development), you'll need Node.js, npm, and PostgreSQL installed locally.
+
+#### Install Homebrew
+
+Homebrew is the macOS package manager. If you don't have it:
+
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+After installation, follow the instructions it prints to add Homebrew to your `PATH`. On Apple Silicon Macs this is usually:
+
+```bash
+echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+eval "$(/opt/homebrew/bin/brew shellenv)"
+```
+
+Verify:
+
+```bash
+brew --version
+```
+
+#### Install Node.js and npm
+
+**Option A: Using Homebrew (simplest)**
+
+```bash
+brew install node
+```
+
+This installs the latest Node.js and npm together. Verify:
+
+```bash
+node --version   # should be v22.x or later
+npm --version    # should be v10.x or later
+```
+
+**Option B: Using nvm (recommended for development)**
+
+[nvm](https://github.com/nvm-sh/nvm) lets you switch between Node.js versions easily:
+
+```bash
+# Install nvm
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+
+# Restart your terminal, or run:
+source ~/.zshrc
+
+# Install and use Node.js 22
+nvm install 22
+nvm use 22
+nvm alias default 22
+```
+
+Verify:
+
+```bash
+node --version   # v22.x.x
+npm --version    # 10.x.x
+```
+
+**Option C: Download directly**
+
+Go to [nodejs.org](https://nodejs.org/) and download the macOS installer (`.pkg`). Run it and follow the prompts. This installs both Node.js and npm.
+
+#### Install PostgreSQL
+
+**Option A: Using Homebrew (recommended)**
+
+```bash
+brew install postgresql@16
+```
+
+Start PostgreSQL and set it to run on boot:
+
+```bash
+brew services start postgresql@16
+```
+
+Verify it's running:
+
+```bash
+pg_isready
+```
+
+Should print:
+
+```
+/tmp:5432 - accepting connections
+```
+
+Create the database and user for Donkinus:
+
+```bash
+# Connect to the default postgres database
+psql postgres
+
+# Inside the psql prompt, run:
+CREATE USER donkinus WITH PASSWORD 'your-password-here';
+CREATE DATABASE donkinus OWNER donkinus;
+\q
+```
+
+**Option B: Postgres.app (GUI)**
+
+[Postgres.app](https://postgresapp.com/) is a simple macOS app that bundles PostgreSQL:
+
+1. Download from [postgresapp.com](https://postgresapp.com/)
+2. Drag to Applications and open it
+3. Click **Initialize** to create a default server
+4. Click **Start** to run it
+
+Add the command line tools to your `PATH`:
+
+```bash
+echo 'export PATH="/Applications/Postgres.app/Contents/Versions/latest/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Then create the database:
+
+```bash
+psql postgres
+CREATE USER donkinus WITH PASSWORD 'your-password-here';
+CREATE DATABASE donkinus OWNER donkinus;
+\q
+```
+
+#### Verify your local setup
+
+```bash
+node --version       # v22.x.x
+npm --version        # 10.x.x
+pg_isready           # accepting connections
+psql -U donkinus -d donkinus -c "SELECT 1;"   # should return 1
+```
+
+#### Run the app locally (without Docker)
+
+```bash
+cd ~/donkinus
+
+# Install all dependencies
+npm install
+
+# Create the server .env file
+cp server/.env.example server/.env
+```
+
+Edit `server/.env` and set your database connection string:
+
+```bash
+DATABASE_URL="postgresql://donkinus:your-password-here@localhost:5432/donkinus?schema=public"
+JWT_SECRET=any-dev-secret-here
+```
+
+Push the database schema:
+
+```bash
+cd server
+npx prisma db push
+cd ..
+```
+
+Start both servers:
+
+```bash
+npm run dev
+```
+
+This runs:
+- Backend at `http://localhost:3001`
+- Frontend at `http://localhost:5173` (with API proxy to the backend)
 
 ---
 
@@ -507,3 +882,32 @@ docker stats
 ```
 
 This shows real-time CPU, memory, and network usage for each container.
+
+### macOS: "Cannot connect to the Docker daemon"
+
+Docker Desktop isn't running. Open it from Applications or Spotlight, wait for the whale icon to appear in the menu bar, then try again.
+
+If using Colima instead of Docker Desktop:
+
+```bash
+colima start
+```
+
+### macOS: "Port 5432 already in use"
+
+You have a local PostgreSQL running (possibly from Homebrew). Either stop it:
+
+```bash
+brew services stop postgresql
+```
+
+Or change the exposed Postgres port in `docker-compose.yml` (the internal port stays the same — only the host mapping changes):
+
+```yaml
+    ports:
+      - "5433:5432"   # access on 5433 instead
+```
+
+### macOS: Slow build on Apple Silicon
+
+If builds are slow, make sure you're running Docker Desktop natively (not under Rosetta). Check Docker Desktop > Settings > General and ensure **"Use Rosetta for x86_64/amd64 emulation"** is unchecked unless you specifically need x86 images.
