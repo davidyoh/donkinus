@@ -66,6 +66,26 @@ class GameManager {
     return engine;
   }
 
+  /**
+   * Ensure a DB player is added to the cached engine (handles late joiners).
+   */
+  async syncPlayer(gameId: string, userId: string): Promise<void> {
+    const engine = this.engines.get(gameId);
+    if (!engine) return;
+
+    // Already in the engine?
+    if (engine.getPlayers().some(p => p.userId === userId)) return;
+
+    const gp = await prisma.gamePlayer.findFirst({
+      where: { gameId, userId, isActive: true },
+      include: { user: { select: { id: true, displayName: true } } },
+    });
+
+    if (gp) {
+      engine.addPlayer(gp.userId, gp.user.displayName, gp.seatIndex, gp.chipStack);
+    }
+  }
+
   getEngine(gameId: string): GameEngine | undefined {
     return this.engines.get(gameId);
   }

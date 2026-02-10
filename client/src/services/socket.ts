@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import type { GameState, PublicHandState, PlayerAction, ShowdownResult, Card } from '../types';
+import type { GameState, PublicHandState, PlayerAction, ShowdownResult, Card, PlayerInfo } from '../types';
 
 let socket: Socket | null = null;
 
@@ -114,6 +114,22 @@ export function onHandComplete(handler: HandCompleteHandler): () => void {
 export function onHandStarted(handler: (data: { handNumber: number }) => void): () => void {
   socket?.on('handStarted', handler);
   return () => { socket?.off('handStarted', handler); };
+}
+
+export type PlayerJoinedHandler = (data: { userId: string; players: PlayerInfo[] }) => void;
+
+export function onPlayerJoined(handler: PlayerJoinedHandler): () => void {
+  socket?.on('playerJoined', handler);
+  return () => { socket?.off('playerJoined', handler); };
+}
+
+export function onPlayerLeft(handler: (data: { userId: string }) => void): () => void {
+  socket?.on('playerLeft', handler);
+  socket?.on('playerDisconnected', handler);
+  return () => {
+    socket?.off('playerLeft', handler);
+    socket?.off('playerDisconnected', handler);
+  };
 }
 
 export function onError(handler: ErrorHandler): () => void {

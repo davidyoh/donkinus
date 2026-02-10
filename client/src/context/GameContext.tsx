@@ -16,6 +16,8 @@ import {
   onHandComplete,
   onHandStarted,
   onError,
+  onPlayerJoined,
+  onPlayerLeft,
 } from '../services/socket';
 
 interface GameContextType {
@@ -112,6 +114,15 @@ export function GameProvider({ userId, children }: { userId: string; children: R
       onHandStarted((_data) => {
         setShowdownResults(null);
         setHoleCards(null);
+      }),
+      onPlayerJoined((data) => {
+        if (data.players) {
+          setPlayers(data.players);
+        }
+      }),
+      onPlayerLeft((_data) => {
+        // Re-request full state to get updated player list
+        setTimeout(() => requestGameState(), 100);
       }),
       onError((data) => {
         setError(data.message);

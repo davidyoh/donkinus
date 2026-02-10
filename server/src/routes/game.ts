@@ -45,6 +45,17 @@ router.post('/create', validate(createGameSchema), async (req: Request, res: Res
       maxBuyIn: data.maxBuyIn,
       maxPlayers: data.maxPlayers,
       turnTimeoutMs: data.turnTimeoutMs,
+      players: {
+        create: {
+          userId: req.user!.userId,
+          seatIndex: 0,
+          chipStack: data.minBuyIn,
+        },
+      },
+    },
+    include: {
+      admin: { select: { id: true, displayName: true } },
+      _count: { select: { players: true } },
     },
   });
 
@@ -132,7 +143,7 @@ router.post('/join', validate(joinGameSchema), async (req: Request, res: Respons
   }
 
   if (game.players.some(p => p.userId === req.user!.userId)) {
-    res.status(400).json({ error: 'Already in this game' });
+    res.json({ gameId: game.id });
     return;
   }
 
