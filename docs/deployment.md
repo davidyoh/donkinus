@@ -222,6 +222,183 @@ Friends on the same network can join at `http://192.168.1.42` (your local IP).
 
 - **macOS firewall**: If friends on your network can't connect, check System Settings > Network > Firewall and make sure Docker is allowed, or temporarily disable the firewall for testing.
 
+### Running without Docker (local development on macOS)
+
+If you prefer running the server and client directly (useful for development), you'll need Node.js, npm, and PostgreSQL installed locally.
+
+#### Install Homebrew
+
+Homebrew is the macOS package manager. If you don't have it:
+
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+After installation, follow the instructions it prints to add Homebrew to your `PATH`. On Apple Silicon Macs this is usually:
+
+```bash
+echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+eval "$(/opt/homebrew/bin/brew shellenv)"
+```
+
+Verify:
+
+```bash
+brew --version
+```
+
+#### Install Node.js and npm
+
+**Option A: Using Homebrew (simplest)**
+
+```bash
+brew install node
+```
+
+This installs the latest Node.js and npm together. Verify:
+
+```bash
+node --version   # should be v22.x or later
+npm --version    # should be v10.x or later
+```
+
+**Option B: Using nvm (recommended for development)**
+
+[nvm](https://github.com/nvm-sh/nvm) lets you switch between Node.js versions easily:
+
+```bash
+# Install nvm
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+
+# Restart your terminal, or run:
+source ~/.zshrc
+
+# Install and use Node.js 22
+nvm install 22
+nvm use 22
+nvm alias default 22
+```
+
+Verify:
+
+```bash
+node --version   # v22.x.x
+npm --version    # 10.x.x
+```
+
+**Option C: Download directly**
+
+Go to [nodejs.org](https://nodejs.org/) and download the macOS installer (`.pkg`). Run it and follow the prompts. This installs both Node.js and npm.
+
+#### Install PostgreSQL
+
+**Option A: Using Homebrew (recommended)**
+
+```bash
+brew install postgresql@16
+```
+
+Start PostgreSQL and set it to run on boot:
+
+```bash
+brew services start postgresql@16
+```
+
+Verify it's running:
+
+```bash
+pg_isready
+```
+
+Should print:
+
+```
+/tmp:5432 - accepting connections
+```
+
+Create the database and user for Donkinus:
+
+```bash
+# Connect to the default postgres database
+psql postgres
+
+# Inside the psql prompt, run:
+CREATE USER donkinus WITH PASSWORD 'your-password-here';
+CREATE DATABASE donkinus OWNER donkinus;
+\q
+```
+
+**Option B: Postgres.app (GUI)**
+
+[Postgres.app](https://postgresapp.com/) is a simple macOS app that bundles PostgreSQL:
+
+1. Download from [postgresapp.com](https://postgresapp.com/)
+2. Drag to Applications and open it
+3. Click **Initialize** to create a default server
+4. Click **Start** to run it
+
+Add the command line tools to your `PATH`:
+
+```bash
+echo 'export PATH="/Applications/Postgres.app/Contents/Versions/latest/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Then create the database:
+
+```bash
+psql postgres
+CREATE USER donkinus WITH PASSWORD 'your-password-here';
+CREATE DATABASE donkinus OWNER donkinus;
+\q
+```
+
+#### Verify your local setup
+
+```bash
+node --version       # v22.x.x
+npm --version        # 10.x.x
+pg_isready           # accepting connections
+psql -U donkinus -d donkinus -c "SELECT 1;"   # should return 1
+```
+
+#### Run the app locally (without Docker)
+
+```bash
+cd ~/donkinus
+
+# Install all dependencies
+npm install
+
+# Create the server .env file
+cp server/.env.example server/.env
+```
+
+Edit `server/.env` and set your database connection string:
+
+```bash
+DATABASE_URL="postgresql://donkinus:your-password-here@localhost:5432/donkinus?schema=public"
+JWT_SECRET=any-dev-secret-here
+```
+
+Push the database schema:
+
+```bash
+cd server
+npx prisma db push
+cd ..
+```
+
+Start both servers:
+
+```bash
+npm run dev
+```
+
+This runs:
+- Backend at `http://localhost:3001`
+- Frontend at `http://localhost:5173` (with API proxy to the backend)
+
 ---
 
 ## Installing Docker on Ubuntu
