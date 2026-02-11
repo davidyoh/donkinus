@@ -66,6 +66,7 @@ export function setupSocketHandlers(io: Server): void {
       const allPlayers = engine.getPlayers().map(p => ({
         userId: p.userId,
         displayName: p.displayName,
+        avatarUrl: p.avatarUrl,
         seatIndex: p.seatIndex,
         chipStack: p.chipStack,
         isConnected: p.isConnected,
@@ -132,6 +133,25 @@ export function setupSocketHandlers(io: Server): void {
           isConnected: p.isConnected,
         })),
         hand: publicState,
+      });
+    });
+
+    // ─── Chat Message ─────────────────────────────────────
+
+    socket.on('chatMessage', (data: { message: string }) => {
+      if (!socket.gameId || !socket.userId) return;
+      const message = (data.message || '').trim();
+      if (!message || message.length > 500) return;
+
+      const engine = gameManager.getEngine(socket.gameId);
+      const player = engine?.getPlayers().find(p => p.userId === socket.userId);
+      const displayName = player?.displayName || 'Unknown';
+
+      io.to(socket.gameId).emit('chatMessage', {
+        userId: socket.userId,
+        displayName,
+        message,
+        timestamp: Date.now(),
       });
     });
 

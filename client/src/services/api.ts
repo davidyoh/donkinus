@@ -46,6 +46,7 @@ export async function createGame(params: {
   minBuyIn?: number;
   maxBuyIn?: number;
   maxPlayers?: number;
+  turnTimeoutMs?: number;
 }): Promise<GameSummary> {
   const { data } = await api.post('/game/create', params);
   return data.game;

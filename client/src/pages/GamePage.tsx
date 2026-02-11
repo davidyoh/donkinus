@@ -7,6 +7,7 @@ import PokerTable from '../components/game/PokerTable';
 import ActionPanel from '../components/game/ActionPanel';
 import GameInfo from '../components/game/GameInfo';
 import ShowdownOverlay from '../components/game/ShowdownOverlay';
+import ChatSidebar from '../components/game/ChatSidebar';
 import type { GameSummary } from '../types';
 
 export default function GamePage() {
@@ -28,6 +29,8 @@ export default function GamePage() {
     performAction,
     startHand,
     clearShowdown,
+    chatMessages,
+    sendChat,
   } = useGame();
 
   const [gameInfo, setGameInfo] = useState<GameSummary | null>(null);
@@ -89,22 +92,34 @@ export default function GamePage() {
         </div>
       )}
 
-      {/* Main Game Area */}
-      <div className="flex-1 relative overflow-hidden">
-        <PokerTable
-          hand={hand}
-          holeCards={holeCards}
-          players={players}
-          currentUserId={user?.id || ''}
-        />
-
-        {/* Showdown overlay */}
-        {showdownResults && (
-          <ShowdownOverlay
-            results={showdownResults}
-            onClose={clearShowdown}
+      {/* Main Game Area with Chat */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Chat Sidebar */}
+        <div className="w-64 flex-shrink-0 hidden md:flex">
+          <ChatSidebar
+            messages={chatMessages}
+            currentUserId={user?.id || ''}
+            onSend={sendChat}
           />
-        )}
+        </div>
+
+        {/* Table Area */}
+        <div className="flex-1 relative overflow-hidden">
+          <PokerTable
+            hand={hand}
+            holeCards={holeCards}
+            players={players}
+            currentUserId={user?.id || ''}
+          />
+
+          {/* Showdown overlay */}
+          {showdownResults && (
+            <ShowdownOverlay
+              results={showdownResults}
+              onClose={clearShowdown}
+            />
+          )}
+        </div>
       </div>
 
       {/* Bottom Action Panel */}

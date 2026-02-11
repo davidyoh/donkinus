@@ -21,6 +21,7 @@ export type PlayerStatus = 'active' | 'folded' | 'all-in' | 'sitting-out';
 export interface PlayerState {
   userId: string;
   displayName: string;
+  avatarUrl?: string;
   seatIndex: number;
   chipStack: number;
   currentBet: number;

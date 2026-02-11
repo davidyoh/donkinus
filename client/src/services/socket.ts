@@ -132,6 +132,24 @@ export function onPlayerLeft(handler: (data: { userId: string }) => void): () =>
   };
 }
 
+// ─── Chat ──────────────────────────────────────────────
+
+export interface ChatMessage {
+  userId: string;
+  displayName: string;
+  message: string;
+  timestamp: number;
+}
+
+export function sendChatMessage(message: string): void {
+  socket?.emit('chatMessage', { message });
+}
+
+export function onChatMessage(handler: (data: ChatMessage) => void): () => void {
+  socket?.on('chatMessage', handler);
+  return () => { socket?.off('chatMessage', handler); };
+}
+
 export function onError(handler: ErrorHandler): () => void {
   socket?.on('error', handler);
   socket?.on('actionError', handler);

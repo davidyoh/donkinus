@@ -21,7 +21,7 @@ class GameManager {
       where: { id: gameId },
       include: {
         players: {
-          include: { user: { select: { id: true, displayName: true } } },
+          include: { user: { select: { id: true, displayName: true, avatarUrl: true } } },
           where: { isActive: true },
         },
       },
@@ -49,7 +49,8 @@ class GameManager {
         gp.userId,
         gp.user.displayName,
         gp.seatIndex,
-        gp.chipStack
+        gp.chipStack,
+        gp.user.avatarUrl || undefined
       );
     }
 
@@ -78,11 +79,11 @@ class GameManager {
 
     const gp = await prisma.gamePlayer.findFirst({
       where: { gameId, userId, isActive: true },
-      include: { user: { select: { id: true, displayName: true } } },
+      include: { user: { select: { id: true, displayName: true, avatarUrl: true } } },
     });
 
     if (gp) {
-      engine.addPlayer(gp.userId, gp.user.displayName, gp.seatIndex, gp.chipStack);
+      engine.addPlayer(gp.userId, gp.user.displayName, gp.seatIndex, gp.chipStack, gp.user.avatarUrl || undefined);
     }
   }
 

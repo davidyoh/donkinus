@@ -8,6 +8,7 @@ import {
   sendAction,
   requestStartHand,
   requestGameState,
+  sendChatMessage as socketSendChat,
   onGameState,
   onGameStateUpdate,
   onHoleCards,
@@ -18,6 +19,8 @@ import {
   onError,
   onPlayerJoined,
   onPlayerLeft,
+  onChatMessage,
+  type ChatMessage,
 } from '../services/socket';
 
 interface GameContextType {
@@ -30,12 +33,14 @@ interface GameContextType {
   validActions: string[];
   error: string | null;
   connected: boolean;
+  chatMessages: ChatMessage[];
   joinGame: (gameId: string) => void;
   leaveGame: () => void;
   performAction: (action: { type: string; amount?: number }) => void;
   startHand: () => void;
   clearError: () => void;
   clearShowdown: () => void;
+  sendChat: (message: string) => void;
 }
 
 const GameContext = createContext<GameContextType>({
@@ -48,12 +53,14 @@ const GameContext = createContext<GameContextType>({
   validActions: [],
   error: null,
   connected: false,
+  chatMessages: [],
   joinGame: () => {},
   leaveGame: () => {},
   performAction: () => {},
   startHand: () => {},
   clearError: () => {},
   clearShowdown: () => {},
+  sendChat: () => {},
 });
 
 export function GameProvider({ userId, children }: { userId: string; children: ReactNode }) {
@@ -66,6 +73,7 @@ export function GameProvider({ userId, children }: { userId: string; children: R
   const [validActions, setValidActions] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const cleanupRef = useRef<Array<() => void>>([]);
 
   useEffect(() => {
@@ -128,6 +136,9 @@ export function GameProvider({ userId, children }: { userId: string; children: R
         setError(data.message);
         setTimeout(() => setError(null), 5000);
       }),
+      onChatMessage((msg) => {
+        setChatMessages(prev => [...prev.slice(-199), msg]);
+      }),
     ];
 
     cleanupRef.current = cleanups;
@@ -142,6 +153,7 @@ export function GameProvider({ userId, children }: { userId: string; children: R
     setShowdownResults(null);
     setIsMyTurn(false);
     setValidActions([]);
+    setChatMessages([]);
   }, []);
 
   const performAction = useCallback((action: { type: string; amount?: number }) => {
@@ -155,6 +167,9 @@ export function GameProvider({ userId, children }: { userId: string; children: R
 
   const clearError = useCallback(() => setError(null), []);
   const clearShowdown = useCallback(() => setShowdownResults(null), []);
+  const sendChat = useCallback((message: string) => {
+    socketSendChat(message);
+  }, []);
 
   return (
     <GameContext.Provider
@@ -168,12 +183,14 @@ export function GameProvider({ userId, children }: { userId: string; children: R
         validActions,
         error,
         connected,
+        chatMessages,
         joinGame,
         leaveGame: leaveGameFn,
         performAction,
         startHand,
         clearError,
         clearShowdown,
+        sendChat,
       }}
     >
       {children}
