@@ -1,8 +1,10 @@
-import type { Card, PublicPlayerState } from '../../types';
+import { useState } from 'react';
+import type { Card, PublicPlayerState, PlayerInfo } from '../../types';
 import CardDisplay from './CardDisplay';
 
 interface Props {
   player: PublicPlayerState;
+  playerInfo?: PlayerInfo;
   position: { top: string; left: string };
   isCurrentUser: boolean;
   isActivePlayer: boolean;
@@ -20,14 +22,18 @@ const ACTION_LABELS: Record<string, string> = {
 
 export default function PlayerSeat({
   player,
+  playerInfo,
   position,
   isCurrentUser,
   isActivePlayer,
   holeCards,
   isDealer,
 }: Props) {
+  const [showProfile, setShowProfile] = useState(false);
   const isFolded = player.status === 'folded';
   const isAllIn = player.status === 'all-in';
+  const avatarUrl = playerInfo?.avatarUrl;
+  const initial = player.displayName.charAt(0).toUpperCase();
 
   return (
     <div
@@ -50,10 +56,11 @@ export default function PlayerSeat({
           ) : null}
         </div>
 
-        {/* Player info */}
+        {/* Player info with avatar */}
         <div
+          onClick={() => setShowProfile(!showProfile)}
           className={`
-            rounded-lg px-3 py-1.5 text-center min-w-[90px] border-2 transition-all
+            relative rounded-lg px-3 py-1.5 text-center min-w-[90px] border-2 transition-all cursor-pointer
             ${isActivePlayer
               ? 'border-yellow-400 bg-gray-800 shadow-lg shadow-yellow-400/20'
               : isCurrentUser
@@ -62,13 +69,71 @@ export default function PlayerSeat({
             }
           `}
         >
-          <div className="text-xs font-semibold truncate max-w-[80px]">
-            {player.displayName}
+          <div className="flex items-center gap-1.5 justify-center">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="" className="w-5 h-5 rounded-full object-cover" />
+            ) : (
+              <div className="w-5 h-5 rounded-full bg-gray-600 flex items-center justify-center text-[10px] font-bold text-gray-300 shrink-0">
+                {initial}
+              </div>
+            )}
+            <div className="text-xs font-semibold truncate max-w-[70px]">
+              {player.displayName}
+            </div>
           </div>
           <div className="text-xs text-gold font-mono">
             {player.chipStack.toLocaleString()}
           </div>
         </div>
+
+        {/* Profile popup */}
+        {showProfile && (
+          <div
+            className="absolute z-50 bg-gray-900 border border-gray-600 rounded-lg p-3 shadow-xl min-w-[160px]"
+            style={{ top: '100%', marginTop: '4px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 mb-2">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center text-lg font-bold text-gray-300">
+                  {initial}
+                </div>
+              )}
+              <div>
+                <div className="font-semibold text-sm">{player.displayName}</div>
+                <div className="text-[10px] text-gray-400">
+                  {player.isConnected ? 'Online' : 'Offline'}
+                </div>
+              </div>
+            </div>
+            <div className="border-t border-gray-700 pt-2 space-y-1 text-xs text-gray-400">
+              <div className="flex justify-between">
+                <span>Chips:</span>
+                <span className="text-gold font-mono">{player.chipStack.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Seat:</span>
+                <span>{player.seatIndex + 1}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Status:</span>
+                <span className={
+                  player.status === 'active' ? 'text-emerald-400' :
+                  player.status === 'all-in' ? 'text-purple-400' :
+                  player.status === 'folded' ? 'text-red-400' : 'text-gray-400'
+                }>{player.status}</span>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowProfile(false)}
+              className="mt-2 w-full text-xs text-gray-500 hover:text-gray-300"
+            >
+              Close
+            </button>
+          </div>
+        )}
 
         {/* Current bet */}
         {player.currentBet > 0 && (

@@ -36,6 +36,7 @@ export default function LobbyPage() {
     minBuyIn: number;
     maxBuyIn: number;
     maxPlayers: number;
+    turnTimeoutMs: number;
   }) {
     const game = await createGame(params);
     setShowCreate(false);

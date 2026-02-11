@@ -57,6 +57,7 @@ export interface GameConfig {
 export interface PlayerInfo {
   userId: string;
   displayName: string;
+  avatarUrl?: string;
   seatIndex: number;
   chipStack: number;
   isConnected: boolean;

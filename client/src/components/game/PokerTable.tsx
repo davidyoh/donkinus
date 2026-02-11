@@ -124,6 +124,7 @@ export default function PokerTable({ hand, holeCards, players, currentUserId }: 
           <PlayerSeat
             key={player.userId}
             player={player}
+            playerInfo={players.find(p => p.userId === player.userId)}
             position={pos}
             isCurrentUser={isCurrentUser}
             isActivePlayer={isActivePlayer}

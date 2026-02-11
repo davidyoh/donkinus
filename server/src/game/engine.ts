@@ -65,7 +65,7 @@ export class GameEngine {
 
   // ─── Player Management ──────────────────────────────────────
 
-  addPlayer(userId: string, displayName: string, seatIndex: number, chipStack: number): boolean {
+  addPlayer(userId: string, displayName: string, seatIndex: number, chipStack: number, avatarUrl?: string): boolean {
     if (this.room.players.length >= this.room.config.maxPlayers) return false;
     if (this.room.players.some(p => p.seatIndex === seatIndex)) return false;
     if (this.room.players.some(p => p.userId === userId)) return false;
@@ -74,6 +74,7 @@ export class GameEngine {
     this.room.players.push({
       userId,
       displayName,
+      avatarUrl,
       seatIndex,
       chipStack,
       currentBet: 0,
