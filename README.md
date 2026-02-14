@@ -99,6 +99,14 @@ cd server && npx vitest run
 - Invite code system for private games
 - Mobile-responsive table layout
 
+## Card Shuffling — Fisher-Yates Algorithm
+
+The deck is shuffled using the [Fisher-Yates (Knuth) algorithm](https://en.wikipedia.org/wiki/Fisher%E2%80%93Yates_shuffle), which produces a uniformly distributed permutation of the 52-card deck. The algorithm iterates backward through the array, swapping each element with a randomly chosen element at or before its current position.
+
+The current implementation uses `Math.random()` as its entropy source. In V8 (Node.js), this is backed by the **xorshift128+** PRNG — fast and statistically sound, but not cryptographically secure. This is a deliberate trade-off: for a social, non-cash poker game, `Math.random()` is more than sufficient. For a real-money platform, the shuffle should be upgraded to use `crypto.getRandomValues()`, which draws from the operating system's entropy pool.
+
+See `server/src/game/deck.ts` for the implementation.
+
 ## API Endpoints
 
 | Method | Path | Description |
