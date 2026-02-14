@@ -1,6 +1,6 @@
 {
   "name": "donkinus",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Texas Hold'em Poker Platform",
   "workspaces": ["server", "client"],
