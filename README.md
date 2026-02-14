@@ -1,5 +1,7 @@
 # Donkinus - Texas Hold'em Poker Platform
 
+**v0.1.0** | [Changelog](CHANGELOG.md) | [TODO](TODO.md)
+
 A real-time multiplayer Texas Hold'em poker platform with server-side game validation, Socket.io for real-time play, and a React frontend with a CSS-based poker table.
 
 An experiment in vibe coding, with Claude Code.
